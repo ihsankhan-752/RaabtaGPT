@@ -9,7 +9,7 @@ load_dotenv()
 
 CURRENT_THREAD_ID = "default"
 
-def set_current_thread(thread_id: str):
+def set_current_thread_id(thread_id: str):
     global CURRENT_THREAD_ID
     CURRENT_THREAD_ID = thread_id
 
@@ -70,7 +70,7 @@ def search_uploaded_documents(query: str)-> str:
     Use this when user asks for about uploaded PDFs, DOCs, TXT, notes, files or documents
     """
 
-    retrieve_from_rag(
+    return retrieve_from_rag(
         query=query,
         thread_id=CURRENT_THREAD_ID
     )
@@ -78,8 +78,8 @@ def search_uploaded_documents(query: str)-> str:
 
 tools = [
     web_search,
-    calculator, 
-    search_uploaded_documents, 
-    save_memory,
-    search_memory
+    calculator,
+    search_uploaded_documents,
+    remember_this,   
+    recall_memory,   
 ]

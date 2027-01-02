@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RaabtaGPT</title>
+    <style>
+      :root {
+        --bg: #0f0f12;
+        --sidebar: #16161b;
+        --surface: #1e1e26;
+        --surface-hover: #282833;
+        --border: #2c2c38;
+        --text: #ececf1;
+        --muted: #9a9aa8;
+        --accent: #f97316;
+        --accent-hover: #ea580c;
+        --user-bubble: #2a2a35;
+        --danger: #ef4444;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        height: 100vh;
+        display: flex;
+        overflow: hidden;
+      }
+
+      /* Sidebar */
+      .sidebar {
+        width: 260px;
+        background: var(--sidebar);
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        padding: 16px;
+        gap: 12px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 1.1rem;
+        font-weight: 700;
+        padding: 4px 6px 8px;
+      }
+
+      .brand-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+
+      .new-chat-btn {
+        width: 100%;
+        padding: 10px 14px;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        cursor: pointer;
+        font-size: 0.9rem;
+        text-align: left;
+        transition: background 0.15s;
+      }
+
+      .new-chat-btn:hover {
+        background: var(--surface-hover);
+      }
+
+      .conv-list {
+        flex: 1;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .conv-item {
+        padding: 9px 12px;
+        border-radius: 8px;
+        font-size: 0.87rem;
+        color: var(--muted);
+        cursor: pointer;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        transition:
+          background 0.15s,
+          color 0.15s;
+      }
+
+      .conv-item:hover,
+      .conv-item.active {
+        background: var(--surface);
+        color: var(--text);
+      }
+
+      /* Main Area */
+      .main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+      }
+
+      .topbar {
+        height: 52px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        padding: 0 24px;
+      }
+
+      .chat-container {
+        flex: 1;
+        overflow-y: auto;
+        padding: 28px 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .messages {
+        width: 100%;
+        max-width: 780px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .empty-state {
+        text-align: center;
+        margin-top: 18vh;
+        color: var(--muted);
+      }
+
+      .empty-state h1 {
+        color: var(--text);
+        font-size: 1.7rem;
+        margin-bottom: 8px;
+      }
+
+      .msg {
+        display: flex;
+        flex-direction: column;
+        max-width: 85%;
+        line-height: 1.6;
+        font-size: 0.96rem;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+      }
+
+      .msg.user {
+        align-self: flex-end;
+        background: var(--user-bubble);
+        padding: 11px 16px;
+        border-radius: 16px 16px 4px 16px;
+      }
+
+      .msg.assistant {
+        align-self: flex-start;
+        color: var(--text);
+        padding: 4px 2px;
+        max-width: 100%;
+      }
+
+      /* Input Area */
+      .input-wrapper {
+        padding: 14px 20px 22px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .status-bar {
+        width: 100%;
+        max-width: 780px;
+        font-size: 0.8rem;
+        color: var(--muted);
+        min-height: 16px;
+        padding-left: 8px;
+      }
+
+      .composer {
+        width: 100%;
+        max-width: 780px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .composer:focus-within {
+        border-color: var(--accent);
+      }
+
+      /* Decorated + upload button */
+      .upload-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--sidebar);
+        color: var(--text);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition:
+          background 0.15s,
+          border-color 0.15s;
+      }
+
+      .upload-btn:hover {
+        background: var(--surface-hover);
+        border-color: #3f3f50;
+      }
+
+      .composer textarea {
+        flex: 1;
+        background: transparent;
+        border: none;
+        outline: none;
+        color: var(--text);
+        font-size: 0.95rem;
+        resize: none;
+        max-height: 160px;
+        min-height: 24px;
+        line-height: 1.5;
+        padding: 4px 2px;
+      }
+
+      .model-select {
+        background: var(--sidebar);
+        color: var(--muted);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 6px 8px;
+        font-size: 0.8rem;
+        outline: none;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition:
+          color 0.15s,
+          border-color 0.15s;
+      }
+
+      .model-select:hover,
+      .model-select:focus {
+        color: var(--text);
+        border-color: #3f3f50;
+      }
+
+      .icon-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition:
+          background 0.15s,
+          color 0.15s;
+        flex-shrink: 0;
+      }
+
+      .icon-btn:hover {
+        background: var(--surface-hover);
+        color: var(--text);
+      }
+
+      .icon-btn.recording {
+        background: rgba(239, 68, 68, 0.18);
+        color: var(--danger);
+        animation: pulse 1.2s infinite;
+      }
+
+      .send-btn {
+        background: var(--accent);
+        color: #fff;
+      }
+
+      .send-btn:hover {
+        background: var(--accent-hover);
+        color: #fff;
+      }
+
+      .send-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      @keyframes pulse {
+        0% {
+          box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5);
+        }
+        70% {
+          box-shadow: 0 0 0 8px rgba(239, 68, 68, 0);
+        }
+        100% {
+          box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>RaabtaGPT</span>
+      </div>
+      <button class="new-chat-btn" onclick="startNewChat()">+ New Chat</button>
+      <div class="conv-list" id="convList"></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <span style="font-size: 0.9rem; color: var(--muted)"
+          >Agentic Assistant</span
+        >
+      </header>
+
+      <section class="chat-container" id="chatContainer">
+        <div class="messages" id="messages">
+          <div class="empty-state" id="emptyState">
+            <h1>What can I help you with?</h1>
+            <p>Ask a question, upload a document, or tap the mic to speak.</p>
+          </div>
+        </div>
+      </section>
+
+      <footer class="input-wrapper">
+        <div class="status-bar" id="statusBar"></div>
+        <div class="composer">
+          <input type="file" id="fileInput" hidden />
+          <button
+            class="upload-btn"
+            title="Upload document"
+            onclick="document.getElementById('fileInput').click()"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+
+          <textarea
+            id="promptInput"
+            rows="1"
+            placeholder="Ask RaabtaGPT..."
+          ></textarea>
+
+          <select class="model-select" id="modelSelect" title="Select model">
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+          </select>
+
+          <button
+            class="icon-btn"
+            id="micBtn"
+            title="Voice input (Speech-to-Text)"
+            onclick="toggleVoice()"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"
+              ></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              <line x1="12" y1="19" x2="12" y2="22"></line>
+            </svg>
+          </button>
+
+          <button
+            class="icon-btn send-btn"
+            id="sendBtn"
+            title="Send"
+            onclick="sendMessage()"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+          </button>
+        </div>
+      </footer>
+    </main>
+
+    <script>
+      let currentThreadId =
+        localStorage.getItem("raabta_thread_id") || crypto.randomUUID();
+      let isStreaming = false;
+
+      const messagesEl = document.getElementById("messages");
+      const chatContainer = document.getElementById("chatContainer");
+      const promptInput = document.getElementById("promptInput");
+      const sendBtn = document.getElementById("sendBtn");
+      const micBtn = document.getElementById("micBtn");
+      const statusBar = document.getElementById("statusBar");
+      const convList = document.getElementById("convList");
+      const fileInput = document.getElementById("fileInput");
+
+      // Auto-resize textarea
+      promptInput.addEventListener("input", () => {
+        promptInput.style.height = "auto";
+        promptInput.style.height =
+          Math.min(promptInput.scrollHeight, 160) + "px";
+      });
+
+      // Send on Enter (Shift+Enter for new line)
+      promptInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+
+      function setStatus(text, isError = false) {
+        statusBar.textContent = text;
+        statusBar.style.color = isError ? "#ef4444" : "#9a9aa8";
+      }
+
+      function clearEmptyState() {
+        const empty = document.getElementById("emptyState");
+        if (empty) empty.remove();
+      }
+
+      function appendMessage(role, content) {
+        clearEmptyState();
+        const div = document.createElement("div");
+        div.className = `msg ${role}`;
+        div.textContent = content;
+        messagesEl.appendChild(div);
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+        return div;
+      }
+
+      function startNewChat() {
+        currentThreadId = crypto.randomUUID();
+        localStorage.setItem("raabta_thread_id", currentThreadId);
+        messagesEl.innerHTML = `
+        <div class="empty-state" id="emptyState">
+          <h1>What can I help you with?</h1>
+          <p>Ask a question, upload a document, or tap the mic to speak.</p>
+        </div>`;
+        setStatus("");
+        loadConversations();
+      }
+
+      async function loadConversations() {
+        try {
+          const res = await fetch("/conversations");
+          const data = await res.json();
+          convList.innerHTML = "";
+          (data.conversations || []).forEach((conv) => {
+            const item = document.createElement("div");
+            item.className =
+              "conv-item" +
+              (conv.thread_id === currentThreadId ? " active" : "");
+            item.textContent = conv.title || "New Chat";
+            item.onclick = () => loadHistory(conv.thread_id);
+            convList.appendChild(item);
+          });
+        } catch (err) {
+          console.error("Failed to load conversations:", err);
+        }
+      }
+
+      async function loadHistory(threadId) {
+        currentThreadId = threadId;
+        localStorage.setItem("raabta_thread_id", currentThreadId);
+        messagesEl.innerHTML = "";
+        try {
+          const res = await fetch(`/history/${encodeURIComponent(threadId)}`);
+          const data = await res.json();
+          const msgs = data.messages || [];
+          if (msgs.length === 0) {
+            startNewChat();
+            return;
+          }
+          msgs.forEach((m) => appendMessage(m.role, m.content));
+          loadConversations();
+        } catch (err) {
+          setStatus("Could not load chat history.", true);
+        }
+      }
+
+      // File Upload -> POST /upload
+      fileInput.addEventListener("change", async () => {
+        const file = fileInput.files[0];
+        if (!file) return;
+
+        setStatus(`Uploading ${file.name}...`);
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("thread_id", currentThreadId);
+
+        try {
+          const res = await fetch("/upload", {
+            method: "POST",
+            body: formData,
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            setStatus(data.error || "Upload failed.", true);
+          } else {
+            setStatus(
+              `Uploaded ${data.filename} (${data.chunks} chunks indexed).`,
+            );
+            loadConversations();
+          }
+        } catch (err) {
+          setStatus("Upload error: " + err.message, true);
+        } finally {
+          fileInput.value = "";
+        }
+      });
+
+      // Send Message -> POST /chat (SSE streaming)
+      async function sendMessage() {
+        const text = promptInput.value.trim();
+        if (!text || isStreaming) return;
+
+        promptInput.value = "";
+        promptInput.style.height = "auto";
+        isStreaming = true;
+        sendBtn.disabled = true;
+        setStatus("Thinking...");
+
+        appendMessage("user", text);
+        const assistantDiv = appendMessage("assistant", "");
+
+        try {
+          const res = await fetch("/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              message: text,
+              thread_id: currentThreadId,
+              model: document.getElementById("modelSelect").value,
+            }),
+          });
+
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = "";
+
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+
+            const parts = buffer.split("\n\n");
+            buffer = parts.pop();
+
+            for (const part of parts) {
+              if (!part.startsWith("data: ")) continue;
+              const payload = JSON.parse(part.slice(6));
+              if (payload.token) {
+                assistantDiv.textContent += payload.token;
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+              } else if (payload.error) {
+                setStatus("Error: " + payload.error, true);
+              }
+            }
+          }
+          setStatus("");
+          loadConversations();
+        } catch (err) {
+          setStatus("Connection error: " + err.message, true);
+        } finally {
+          isStreaming = false;
+          sendBtn.disabled = false;
+        }
+      }
+
+      // Voice Input (Web Speech API - Speech-to-Text)
+      const SpeechRecognition =
+        window.SpeechRecognition || window.webkitSpeechRecognition;
+      let recognition = null;
+      let isRecording = false;
+
+      if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = true;
+        recognition.lang = "en-US"; // Change to "ur-PK" for Urdu if needed
+
+        recognition.onstart = () => {
+          isRecording = true;
+          micBtn.classList.add("recording");
+          setStatus("Listening... speak now.");
+        };
+
+        recognition.onresult = (event) => {
+          let transcript = "";
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            transcript += event.results[i][0].transcript;
+          }
+          promptInput.value = transcript;
+          promptInput.style.height = "auto";
+          promptInput.style.height =
+            Math.min(promptInput.scrollHeight, 160) + "px";
+        };
+
+        recognition.onerror = (event) => {
+          setStatus("Voice error: " + event.error, true);
+        };
+
+        recognition.onend = () => {
+          isRecording = false;
+          micBtn.classList.remove("recording");
+          if (statusBar.textContent.startsWith("Listening")) {
+            setStatus("");
+          }
+        };
+      }
+
+      function toggleVoice() {
+        if (!recognition) {
+          setStatus(
+            "Speech-to-text is not supported in this browser. Use Chrome, Edge, or Safari.",
+            true,
+          );
+          return;
+        }
+        if (isRecording) {
+          recognition.stop();
+        } else {
+          recognition.start();
+        }
+      }
+
+      // Init
+      loadConversations();
+    </script>
+  </body>
+</html>

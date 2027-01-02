@@ -155,3 +155,15 @@ def search_memory(thread_id: str, query: str = ""):
         return "\n".join(f"- {m.memory}" for m in memories)
     finally:
         db.close()
+
+def get_chat_history(thread_id: str):
+    db = SessionLocal()
+    try:
+        return (
+            db.query(ChatMessage)
+            .filter(ChatMessage.thread_id == thread_id)
+            .order_by(ChatMessage.created_at.asc(), ChatMessage.id.asc())
+            .all()
+        )
+    finally:
+        db.close()

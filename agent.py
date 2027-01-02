@@ -21,9 +21,10 @@ os.environ["REQUEST_CA_BUNDLE"] = certifi.where()
 Path("data").mkdir(exist_ok=True)
 
 
-DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 ALLOWED_MODELS = {
+    "gemini-3.5-flash-lite",
     "gemini-2.5-flash",
     "gemini-2.5-pro",
     "gemini-2.5-flash-lite",
@@ -102,9 +103,26 @@ def build_agent(model_name:str):
 
     workflow.add_edge(START, "chatbot")
     workflow.add_conditional_edges("chatbot", tools_condition)
-    workflow.add_edge("chatbot", "tools")
+    workflow.add_edge("tools", "chatbot")
 
     conn = sqlite3.connect("data/langgraph_checkpoints.sqlite", check_same_thread=False)
     checkpointer = SqliteSaver(conn)
 
     return workflow.compile(checkpointer=checkpointer)
+
+
+_AGENT_CACHE = {}
+
+def get_agent(model_name: str | None = None):
+    """
+    Return Cached LangGraph Agent for selected Model.
+    If not created yet, create it once and then reuse it
+    """
+
+    selected_model = normalize_model_name(model_name)
+
+    if selected_model not in _AGENT_CACHE:
+        _AGENT_CACHE[selected_model] = build_agent(selected_model)
+
+    return _AGENT_CACHE[selected_model]
+
